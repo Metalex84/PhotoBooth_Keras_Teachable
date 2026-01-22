@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎭 Photo Booth - Hat & Glasses Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 30px;
+            border-radius: 5px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 1.1em;
+            color: #666;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+        
+        .tab:hover {
+            color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        #video-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        #webcam {
+            width: 100%;
+            max-width: 640px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+        
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            border-color: #5568d3;
+            background: #f0f4ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #48bb78;
+            background: #f0fff4;
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        #result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        #result.success {
+            background: #f0fff4;
+            border: 2px solid #48bb78;
+        }
+        
+        #result.warning {
+            background: #fffaf0;
+            border: 2px solid #ed8936;
+        }
+        
+        #result.error {
+            background: #fff5f5;
+            border: 2px solid #f56565;
+        }
+        
+        .result-content {
+            display: flex;
+            gap: 30px;
+            align-items: start;
+            flex-wrap: wrap;
+        }
+        
+        .result-images {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .result-images img {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .result-info {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .result-info h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .result-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .preview-image {
+            max-width: 400px;
+            margin: 20px auto;
+            display: none;
+        }
+        
+        .preview-image img {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎭 Photo Booth</h1>
+        <p class="subtitle">Hat & Glasses Detector</p>
+        
+        <div class="info-box">
+            <strong>📸 How it works:</strong> Take a photo or upload one! The app will create a photo booth collage 
+            <strong>ONLY</strong> if you're wearing <strong>both a hat AND glasses</strong>. Try different combinations!
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('webcam')">📷 Webcam</button>
+            <button class="tab" onclick="switchTab('upload')">📁 Upload Photo</button>
+        </div>
+        
+        <!-- Webcam Tab -->
+        <div id="webcam-tab" class="tab-content active">
+            <div id="video-container">
+                <video id="webcam" autoplay playsinline></video>
+                <canvas id="canvas" style="display: none;"></canvas>
+            </div>
+            
+            <div class="button-group">
+                <button id="start-btn" class="btn-primary" onclick="startWebcam()">🎥 Start Webcam</button>
+                <button id="capture-btn" class="btn-secondary" onclick="capturePhoto()" disabled>📸 Capture Photo</button>
+                <button id="stop-btn" class="btn-danger" onclick="stopWebcam()" disabled>⏹️ Stop</button>
+            </div>
+        </div>
+        
+        <!-- Upload Tab -->
+        <div id="upload-tab" class="tab-content">
+            <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                <h2>📁 Click to Upload or Drag & Drop</h2>
+                <p style="margin-top: 10px; color: #666;">Supported formats: JPG, PNG, GIF</p>
+                <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)">
+            </div>
+            
+            <div class="preview-image" id="preview">
+                <img id="preview-img" src="" alt="Preview">
+            </div>
+            
+            <div class="button-group">
+                <button id="upload-btn" class="btn-primary" onclick="uploadPhoto()" disabled>🚀 Analyze Photo</button>
+            </div>
+        </div>
+        
+        <!-- Loading Indicator -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 15px;">Analyzing your photo...</p>
+        </div>
+        
+        <!-- Results -->
+        <div id="result">
+            <div class="result-content">
+                <div class="result-images">
+                    <img id="result-original" src="" alt="Original">
+                    <img id="result-collage" src="" alt="Collage" style="display: none;">
+                </div>
+                <div class="result-info">
+                    <h3 id="result-message"></h3>
+                    <div class="result-item">
+                        <strong>Detected:</strong> <span id="result-class"></span>
+                    </div>
+                    <div class="result-item">
+                        <strong>Confidence:</strong> <span id="result-confidence"></span>%
+                    </div>
+                    <div id="collage-download" style="display: none; margin-top: 20px;">
+                        <a id="download-link" href="" download="photo-booth-collage.jpg">
+                            <button class="btn-secondary">⬇️ Download Collage</button>
+                        </a>
+                    </div>
+                    <div id="try-again" style="display: none; margin-top: 20px;">
+                        <p style="color: #ed8936; font-weight: bold; margin-bottom: 10px;">⚠️ Collage not created - requirements not met</p>
+                        <button class="btn-primary" onclick="resetForm()">🔄 Try Again</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let stream = null;
+        let selectedFile = null;
+        
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+            
+            // Reset result
+            document.getElementById('result').style.display = 'none';
+            
+            // Stop webcam if switching away
+            if (tab !== 'webcam' && stream) {
+                stopWebcam();
+            }
+        }
+        
+        async function startWebcam() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                document.getElementById('webcam').srcObject = stream;
+                document.getElementById('start-btn').disabled = true;
+                document.getElementById('capture-btn').disabled = false;
+                document.getElementById('stop-btn').disabled = false;
+            } catch (err) {
+                alert('Error accessing webcam: ' + err.message);
+            }
+        }
+        
+        function stopWebcam() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                document.getElementById('webcam').srcObject = null;
+                stream = null;
+                document.getElementById('start-btn').disabled = false;
+                document.getElementById('capture-btn').disabled = true;
+                document.getElementById('stop-btn').disabled = true;
+            }
+        }
+        
+        async function capturePhoto() {
+            const video = document.getElementById('webcam');
+            const canvas = document.getElementById('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            const imageData = canvas.toDataURL('image/jpeg');
+            await sendPrediction(imageData, 'webcam');
+        }
+        
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('preview-img').src = e.target.result;
+                    document.getElementById('preview').style.display = 'block';
+                    document.getElementById('upload-btn').disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        async function uploadPhoto() {
+            if (!selectedFile) return;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('source', 'file');
+            
+            await sendPredictionFormData(formData);
+        }
+        
+        async function sendPrediction(imageData, source) {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            
+            const formData = new FormData();
+            formData.append('image', imageData);
+            formData.append('source', source);
+            
+            await sendPredictionFormData(formData);
+        }
+        
+        async function sendPredictionFormData(formData) {
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.error) {
+                    showResult(data.error, 'error');
+                } else {
+                    showResult(data, 'success');
+                }
+            } catch (err) {
+                document.getElementById('loading').style.display = 'none';
+                showResult('Error: ' + err.message, 'error');
+            }
+        }
+        
+        function showResult(data, type) {
+            const result = document.getElementById('result');
+            result.style.display = 'block';
+            
+            if (type === 'error') {
+                result.className = 'error';
+                document.getElementById('result-message').textContent = data;
+                document.querySelector('.result-content').style.display = 'none';
+            } else {
+                // Determine if this is a success or warning based on whether collage was created
+                result.className = data.create_collage ? 'success' : 'warning';
+                
+                document.querySelector('.result-content').style.display = 'flex';
+                document.getElementById('result-message').textContent = data.message;
+                document.getElementById('result-class').textContent = data.class;
+                document.getElementById('result-confidence').textContent = data.confidence;
+                document.getElementById('result-original').src = data.original_image;
+                
+                if (data.create_collage && data.collage_url) {
+                    document.getElementById('result-collage').src = data.collage_url;
+                    document.getElementById('result-collage').style.display = 'block';
+                    document.getElementById('download-link').href = data.collage_url;
+                    document.getElementById('collage-download').style.display = 'block';
+                    document.getElementById('try-again').style.display = 'none';
+                } else {
+                    document.getElementById('result-collage').style.display = 'none';
+                    document.getElementById('collage-download').style.display = 'none';
+                    document.getElementById('try-again').style.display = 'block';
+                }
+            }
+        }
+        
+        function resetForm() {
+            // Hide results
+            document.getElementById('result').style.display = 'none';
+            
+            // Reset upload tab
+            document.getElementById('preview').style.display = 'none';
+            document.getElementById('upload-btn').disabled = true;
+            document.getElementById('file-input').value = '';
+            selectedFile = null;
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // Drag and drop support
+        const uploadArea = document.getElementById('upload-area');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                document.getElementById('file-input').files = e.dataTransfer.files;
+                handleFileSelect({ target: { files: [file] } });
+            }
+        });
+    </script>
+</body>
+</html>

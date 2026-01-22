@@ -1,0 +1,4 @@
+0 Natural
+1 Glasses
+2 Hat
+3 Hat and Glasses
